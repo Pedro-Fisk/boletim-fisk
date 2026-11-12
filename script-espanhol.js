@@ -243,8 +243,10 @@ const fmt=v=>v===null?'':(+v).toFixed(1).replace('.',',');
 function clampGrade(v){ if(v===null||v===undefined||v==='')return null; const n=+String(v).replace(',','.'); if(isNaN(n))return null; return Math.max(0,Math.min(10,n)); }
 function caretEnd(el){ try{ const r=document.createRange(); r.selectNodeContents(el); r.collapse(false); const s=window.getSelection(); s.removeAllRanges(); s.addRange(r);}catch(e){} }
 function avg(arr){const a=arr.map(num).filter(x=>x!==null);if(!a.length)return null;return a.reduce((s,x)=>s+x,0)/a.length;}
-function oralResult(p){return avg([p.fluencia,p.pronunciacion,p.vocabulario]);}
-function partResult(p){return avg([p.comportamiento,p.social,p.tarea,p.cyber]);}
+/* a 1ª avaliação puxada do card só traz as MÉDIAS de oral e participação (oralCard/partCard, ver parseCardNotes no
+   card-sync.js): sem os critérios, o resultado é a média que o card guardou, para a nota final bater com a do card */
+function oralResult(p){const r=avg([p.fluencia,p.pronunciacion,p.vocabulario]);return r!==null?r:num(p.oralCard);}
+function partResult(p){const r=avg([p.comportamiento,p.social,p.tarea,p.cyber]);return r!==null?r:num(p.partCard);}
 function finalGrade(p){return avg([num(p.listeningTest),num(p.writtenTest),oralResult(p),partResult(p)]);}
 
 /* ============ RENDER ============ */

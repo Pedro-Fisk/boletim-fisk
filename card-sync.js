@@ -205,13 +205,26 @@
 
   /* ---- lê de volta as notas do card ---- Aceita o formato NOVO
      ("prova de escuta: X" / "prova de escrita: Y") e, por compatibilidade,
-     o ANTIGO ("[EST] … · média M\nA.. B.. …"). Só escuta (A) e escrita (B). */
+     o ANTIGO ("[EST] … · média M\nA.. B.. …").
+     ORAL, PARTICIPAÇÃO E DATA (12/11/2026). Desde 16/10 a célula traz também "oral:" e "participação:" (as médias,
+     não os critérios), mas esta leitura continuava só com escuta e escrita: a 1ª coluna do boletim saía com oral e
+     participação em branco e a nota final da 1ª avaliação errada (num caso real de 12/11: 6,8 no boletim, 7,6 no
+     card). As médias entram como oralCard/partCard, que o oralResult/partResult da página usa quando
+     não há critério; os critérios ficam em branco, porque o card não os guarda e inventar a nota de cada um seria
+     pior. A data vem da linha "Lançamento de nota - dd/mm/aaaa". */
   function parseCardNotes(cellText) {
     var res = {}, txt = String(cellText || '');
-    var mE = txt.match(/prova de escuta:\s*([0-9]+(?:[.,][0-9]+)?)/i);
-    var mW = txt.match(/prova de escrita:\s*([0-9]+(?:[.,][0-9]+)?)/i);
+    var NUM = '([0-9]+(?:[.,][0-9]+)?)';
+    var mE = txt.match(new RegExp('prova de escuta:\\s*' + NUM, 'i'));
+    var mW = txt.match(new RegExp('prova de escrita:\\s*' + NUM, 'i'));
+    var mO = txt.match(new RegExp('(?:^|\\n)\\s*oral:\\s*' + NUM, 'i'));
+    var mP = txt.match(new RegExp('participa(?:ç|c)(?:ã|a)o:\\s*' + NUM, 'i'));
+    var mD = txt.match(/lan(?:ç|c)amento de nota\s*-\s*(\d{2}\/\d{2}\/\d{4})/i);
     if (mE) res[LETTER2FIELD['A']] = +mE[1].replace(',', '.');
     if (mW) res[LETTER2FIELD['B']] = +mW[1].replace(',', '.');
+    if (mO) res.oralCard = +mO[1].replace(',', '.');
+    if (mP) res.partCard = +mP[1].replace(',', '.');
+    if (mD) res.date = mD[1];
     if (!mE && !mW) { // formato antigo: última linha "A.. B.."
       var lines = txt.split('\n'), noteLine = lines[lines.length - 1];
       var re = /(?:^|\s)([A-H])\s*([0-9]+(?:[.,][0-9]+)?)/g, m;
