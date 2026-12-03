@@ -661,7 +661,8 @@
         plannerMsg('A nota foi para o card. No planner NÃO: não achei planner de ' +
                    esc(nivel) + ' na pasta de ' + esc(cardLink.nome) + ' (lá tem ' +
                    arqs.map(function (a) { return esc(a.nome); }).join(', ') +
-                   '). Gere o planner desse estágio e lance de novo pelo botão.', '#b8860b');
+                   '). O planner online desse estágio é feito toda noite na pasta, quando a secretaria lança o cronograma no card. ' +
+                   'Lance de novo pelo botão no dia seguinte.', '#b8860b');
         return;
       }
       // mais de um do mesmo estágio (planner refeito): o mais recente é o certo
@@ -732,7 +733,7 @@
     }
     if (!/cab-notas/.test(String(pdf.getTitle() || ''))) {
       plannerMsg('O planner “' + esc(nome) + '” é do modelo novo, mas foi gerado antes da tabela das provas no cabeçalho. ' +
-                 'Gere o planner de novo no criador de planners e lance a nota outra vez pelo botão.', '#b8860b');
+                 'O planner online é refeito toda noite: lance a nota outra vez pelo botão no dia seguinte.', '#b8860b');
       return;
     }
     var caixas = mapa && mapa[String(av)];
