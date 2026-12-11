@@ -536,7 +536,10 @@
     setPush('⏳ Lançando no card…', '');
     return api({
       fn: 'lancarNota', escola: cardLink.escola, prof: cardLink.prof,
-      linhaCard: cardLink.linhaCard, av: av, texto: texto, mediaBaixa: media < 6 ? '1' : '0'
+      linhaCard: cardLink.linhaCard, av: av, texto: texto, mediaBaixa: media < 6 ? '1' : '0',
+      /* para a planilha de notas do servidor (Notas.js, 10/12/2026): a ponte registra a nota com o RAF do aluno.
+         O card ignora estes três; sem eles o servidor acha o RAF na linha do card, só que mais devagar. */
+      raf: cardLink.raf || '', aluno: cardLink.nome || '', turma: cardLink.turma || ''
     }).then(function () {
       setPush('✓ ' + av + 'ª avaliação lançada no card' +
               (media < 6 ? '(média baixa, célula vermelha)' : '') + '.', '#1e8f4e');
