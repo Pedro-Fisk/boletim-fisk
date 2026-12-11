@@ -446,6 +446,7 @@
       };
       applyLoaded('1ª avaliação de ' + a.nome + ' puxada do card. Preencha a 2ª.');
       setStatus('✓ ' + a.nome + ', 1ª avaliação carregada do card. Preencha a 2ª avaliação.', 'ok');
+      pdfDaPrimeira(cardLink, loadedState, level);
     } else {
       el('s_name').value = a.nome;
       el('s_level').value = level;
@@ -855,6 +856,63 @@
     var box = el('driveHits'); if (!box) return;
     box.hidden = false;
     box.innerHTML = '<span style="font-weight:700;font-size:12.5px;color:' + (color || '#5a6b74') + '">' + html + '</span>';
+  }
+
+  /* A 1ª AVALIAÇÃO VEM DO PDF DA PASTA, NÃO SÓ DO CARD (02/12/2026, Carlos). O card guarda só as MÉDIAS (e quem foi
+     lançado antes de 16/10 nem tem oral e participação na célula): o boletim da 2ª avaliação saía com a 1ª coluna sem
+     fluência, pronúncia, vocabulário, participação, dedicação e socialização, e o professor achava que o "Buscar no
+     Drive" é que falhava. Agora, logo depois de puxar do card, a tela procura sozinha o boletim salvo na pasta do aluno
+     e, se ele é do mesmo estágio e tem a 1ª avaliação, usa as notas dele (todas, com os critérios). Só PDF com dados
+     embutidos (nunca o OCR, que trava a tela), no máximo dois arquivos, e nada muda se o professor já carregou outra
+     coisa ou trocou de aluno enquanto a busca corria. */
+  function normNv(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function primeiraCompleta(p) { return !!p && ['fluency', 'participation', 'fluencia', 'participacion', 'comportamiento'].some(function (k) { return p[k] != null && p[k] !== ''; }); }
+  /* o PDF só vale se é DESTE aluno e DESTA 1ª avaliação: o nome bate, o estágio bate e as notas de escuta e escrita que o
+     card guardou são as mesmas do PDF (em 02/12/2026 havia um boletim do Matheus salvo na pasta do Inácio) */
+  function mesmoAluno(st, doCard, link, level) {
+    var s = st.student || {}, p = st.p1 || {}, c = (doCard && doCard.p1) || {};
+    if (normNv(s.name) !== normNv(link.nome)) return false;
+    if (level && s.level && normNv(s.level) !== normNv(level)) return false;
+    var mesmaNota = function (a, b) { return a == null || a === '' || (b != null && Math.abs(Number(a) - Number(b)) < 0.051); };
+    return mesmaNota(c.listeningTest, p.listeningTest) && mesmaNota(c.writtenTest, p.writtenTest);
+  }
+  function pdfDaPrimeira(link, doCard, level) {
+    if (typeof fiskBuscarNoDrive !== 'function' || typeof window.loadFromPDF !== 'function' || !link) return;
+    var aindaVale = function () { return cardLink === link && loadedState === doCard; };
+    var base = { token: tokenSessao(), escola: link.escola, professor: link.prof, turma: link.turma, aluno: link.nome };
+    var c1 = (doCard && doCard.p1) || {};
+    var aviso = primeiraCompleta(c1) ? ''
+      : (c1.oralCard != null && c1.partCard != null)
+        ? '⚠️ O card guarda só as médias de oral e participação da 1ª avaliação: os critérios (fluência, pronúncia, vocabulário, participação, dedicação, socialização) ficam em branco nela. Para trazê-los, '
+        : '⚠️ O card só guardou parte da 1ª avaliação (sem as notas de oral e participação). Para trazer tudo, ';
+    driveMsg('🔄 Procurando na pasta de ' + esc(link.nome) + ' o boletim da 1ª avaliação, com todas as notas…', '#0e7fb5');
+    fiskBuscarNoDrive(base).then(function (r) {
+      if (!aindaVale()) return null;
+      var arqs = (r.arquivos || []).slice(0, 2), i = 0;
+      function tenta() {
+        if (i >= arqs.length) return null;
+        var nome = arqs[i++].nome, o = {}; for (var k in base) o[k] = base[k]; o.filename = nome;
+        return fiskBuscarNoDrive(o).then(function (f) { return window.loadFromPDF(f.bytes.buffer); }).then(function (res) {
+          var st = res && res.state;
+          if (st && primeiraCompleta(st.p1) && mesmoAluno(st, doCard, link, level)) return { st: st, nome: nome };
+          return tenta();
+        }).catch(function () { return tenta(); });
+      }
+      return tenta();
+    }).then(function (achou) {
+      if (!aindaVale()) return;
+      if (achou) {
+        loadedState = achou.st;
+        applyLoaded('1ª avaliação de ' + link.nome + ' lida do boletim salvo na pasta, com todas as notas.');
+        setStatus('✓ ' + link.nome + ', 1ª avaliação carregada do boletim da pasta (todas as notas). Preencha a 2ª avaliação.', 'ok');
+        driveMsg('✓ Usei o boletim da pasta: “' + esc(achou.nome) + '”.', '#1e8f4e');
+        return;
+      }
+      if (aviso) driveMsg(aviso + 'suba o PDF da 1ª avaliação abaixo (não achei na pasta do aluno um boletim desta 1ª avaliação).', '#c0392b');
+      else { var box = el('driveHits'); if (box) { box.hidden = true; box.innerHTML = ''; } }
+    }).catch(function () {
+      if (aindaVale() && aviso) driveMsg(aviso + 'toque em “Buscar no Drive” ou suba o PDF da 1ª avaliação abaixo.', '#c0392b');
+    });
   }
 
   function buscarNoDrive() {
