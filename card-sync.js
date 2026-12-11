@@ -194,8 +194,13 @@
     var part = typeof partResult === 'function' ? partResult(p) : null;
     var prof = (cardLink && cardLink.prof) || '';
     var dataStr = (p.date && String(p.date).trim()) || hoje();
+    /* O LIVRO DA NOTA (Pedro, 10/12/2026). Sem ele, a nota do livro anterior continuava na coluna quando o BOOK da
+       linha mudava (troca de livro, card do ano seguinte) e o portal a mostrava à família como do livro novo. O
+       servidor (boletinsDoAluno_) só trata a nota como atual se este livro for o BOOK da linha. */
+    var livro = String(level || '').replace(/\s+/g, ' ').trim();
     return 'Lançamento de nota - ' + dataStr + '\n' +
            (prof ? prof + '\n' : '') +
+           (livro ? 'livro: ' + livro + '\n' : '') +
            'prova de escuta: ' + escuta + '\n' +
            'prova de escrita: ' + escrita + '\n' +
            (oral != null ? 'oral: ' + short(oral) + '\n' : '') +
