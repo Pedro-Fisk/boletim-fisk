@@ -83,13 +83,16 @@
     el0.style.color = cor || 'var(--gray)';
   }
 
+  var faltasPedido = 0;   // descarta a resposta de faltas que chegar depois de trocar de aluno
   function buscarFaltasDoEstagio(a, level) {
+    var meu = ++faltasPedido;
     var campo = el('s_absences'); if (!campo) return;
     var raf = String((a && a.raf) || '').trim();
     if (!raf) { faltasMsg(''); return; }
     faltasMsg('⏳ procurando as faltas deste estágio (inclui o semestre anterior)…');
     apiHub({ action: 'faltasEstagio', raf: raf, book: level || '' })
       .then(function (r) {
+        if (meu !== faltasPedido) return;   // já trocou de aluno: esta resposta é do anterior
         if (!r || !r.ok) throw new Error((r && r.erro) || 'resposta vazia');
         var linhas = (r.linhas || []).filter(function (l) { return l.casa; });
         if (!linhas.length) {
@@ -114,6 +117,7 @@
                   '#1e8f4e');
       })
       .catch(function (e) {
+        if (meu !== faltasPedido) return;
         faltasMsg('não consegui buscar as faltas no card (' + e.message + '), preencha à mão.', '#c0392b');
       });
   }
@@ -239,6 +243,7 @@
   }
 
   /* ---- turma carregada → escolher o aluno ---- */
+  var alunoAnterior = null;   // chave do último aluno escolhido (escola|aba|linha|nome)
   function onTurmaLoaded(dados) {
     var alunos = (dados.alunos || []).filter(function (a) { return a && a.nome; });
     el('cardTurmaNome').textContent = dados.turma ? '- ' + String(dados.turma).split('\n')[0] : '';
@@ -260,6 +265,9 @@
       }
       ONDE_ESTAVA = null;
       var a = alunos[+sel.value]; if (!a) return;
+      var chave = [dados.escola, dados.aba, a.linhaCard, a.nome].join('|');
+      if (alunoAnterior && alunoAnterior !== chave && typeof clearAlunoFields === 'function') clearAlunoFields();
+      alunoAnterior = chave;
       cardLink = { escola: dados.escola, prof: dados.aba, turma: String(dados.turma || '').split('\n')[0],
                    nome: a.nome, book: a.book, raf: a.raf || '',
                    linhaCard: a.linhaCard, idx: a.ultimaPresencaIdx, n1: String(a.notasAv1 || '').trim(), n2: String(a.notasAv2 || '').trim() };

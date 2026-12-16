@@ -23,6 +23,20 @@ function clearAllFields(){
   $('autosaveHint').textContent='';
 }
 let loadedState=null;
+/* TROCOU DE ALUNO NO CARD (Carlos Alberto, 16/12/2026): as medalhas, a frase e as faltas ficavam as do aluno
+   anterior. Limpa só o que é do aluno; professor e data são da turma e ficam. */
+function clearAlunoFields(){
+  $('s_name').value=''; $('s_level').value=''; $('extraOther').value=''; $('s_absences').value='';
+  $('perfExcelente').checked=false;
+  document.querySelectorAll('#extraBoxes input:checked').forEach(i=>i.checked=false);
+  medalSel={}; renderMedalBoxes();
+  chosenScore=null; renderScale();
+  loadedState=null;
+  $('genStatus').textContent='';
+  const pv=$('preview'); pv.classList.remove('is-inline'); pv.style.display='';
+  clearDraft(); $('autosaveHint').textContent='';
+  updateProgress();
+}
 
 /* nome do professor lembrado no navegador (preenche sozinho nos próximos boletins) */
 try{ const sp=localStorage.getItem('fisk_prof_name'); if(sp)$('s_teacher').value=sp; }catch(e){}
