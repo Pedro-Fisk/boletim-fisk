@@ -32,6 +32,23 @@ function clearAllFields(){
   clearDraft();
   $('autosaveHint').textContent='';
 }
+/* TROCOU DE ALUNO NO CARD (Carlos Alberto, 16/12/2026). Fez o boletim do Lucas, trocou para a Laryssa e
+   as notas, a frase e as faltas continuavam as do Lucas. Limpa só o que é DO ALUNO: professor, ano, data
+   da prova e a avaliação (1ª/2ª) são da turma e ficam, para o próximo boletim sair rápido. */
+function clearAlunoFields(){
+  $('s_name').value=''; $('s_level').value=''; $('notes').value=''; $('suggOther').value='';
+  $('s_absences').value='';
+  document.querySelectorAll('.rg-in').forEach(i=>{ i.value=''; i.disabled=false; });
+  $('perfExcelente').checked=false;
+  document.querySelectorAll('.rubric .rg-nt').forEach(el=>el.classList.remove('dim'));
+  document.querySelectorAll('#suggBoxes input:checked').forEach(i=>i.checked=false);
+  chosenScore=null; renderScale();
+  loadedState=null; $('loadStatus').innerHTML=''; try{ $('loadFile').value=''; }catch(e){}
+  $('genStatus').textContent='';
+  const pv=$('preview'); pv.classList.remove('is-inline'); pv.style.display='';
+  clearDraft(); $('autosaveHint').textContent='';
+  updateProgress();
+}
 document.querySelectorAll('#periodToggle button').forEach(b=>b.onclick=()=>{
   const was=b.classList.contains('active');
   document.querySelectorAll('#periodToggle button').forEach(x=>x.classList.remove('active'));

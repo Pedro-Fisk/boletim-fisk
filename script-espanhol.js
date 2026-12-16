@@ -33,6 +33,22 @@ function clearAllFields(){
   clearDraft();
   $('autosaveHint').textContent='';
 }
+/* TROCOU DE ALUNO NO CARD (16/12/2026): limpa só o que é do aluno; professor, ano, data e avaliação ficam. */
+function clearAlunoFields(){
+  $('s_name').value=''; $('s_level').value=''; $('notes').value=''; $('suggOther').value='';
+  $('s_absences').value='';
+  document.querySelectorAll('.rg-in').forEach(i=>{ i.value=''; i.disabled=false; });
+  $('perfExcelente').checked=false;
+  document.querySelectorAll('.rubric .rg-nt').forEach(el=>el.classList.remove('dim'));
+  document.querySelectorAll('#suggBoxes input:checked').forEach(i=>i.checked=false);
+  medalSel={escucha:null,comprende:null,gramatica:null}; renderMedalBoxes();
+  chosenScore=null; renderScale();
+  loadedState=null; $('loadStatus').innerHTML=''; try{ $('loadFile').value=''; }catch(e){}
+  $('genStatus').textContent='';
+  const pv=$('preview'); if(pv){ pv.classList.remove('is-inline'); pv.style.display=''; }
+  clearDraft(); if($('autosaveHint')) $('autosaveHint').textContent='';
+  updateProgress();
+}
 document.querySelectorAll('#periodToggle button').forEach(b=>b.onclick=()=>{
   const was=b.classList.contains('active');
   document.querySelectorAll('#periodToggle button').forEach(x=>x.classList.remove('active'));

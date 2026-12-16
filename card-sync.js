@@ -422,7 +422,12 @@
   }
 
   /* ============ SELEÇÃO DE UM ALUNO ============ */
+  var alunoAnterior = null;   // chave do último aluno escolhido (escola|aba|linha)
+  var faltasPedido = 0;       // descarta a resposta de faltas que chegar depois de trocar de aluno
   function selecionarAluno(a, dados) {
+    var chave = [dados.escola, dados.aba, a.linhaCard, a.nome].join('|');
+    if (alunoAnterior && alunoAnterior !== chave && typeof clearAlunoFields === 'function') clearAlunoFields();
+    alunoAnterior = chave;
     /* `turma` entra no vínculo porque é o nome da PASTA da turma no Drive
        (o boletim é salvo em Planners <escola> → prof → turma → aluno). */
     cardLink = { escola: dados.escola, prof: dados.aba, turma: dados.turma || '',
@@ -479,12 +484,14 @@
   }
 
   function buscarFaltasDoEstagio(a, level) {
+    var meu = ++faltasPedido;
     var campo = el('s_absences'); if (!campo) return;
     var raf = String((a && a.raf) || '').trim();
     if (!raf) { faltasMsg(''); return; }
     faltasMsg('⏳ procurando as faltas deste estágio (inclui o semestre anterior)…');
     apiHub({ action: 'faltasEstagio', raf: raf, book: level || '' })
       .then(function (r) {
+        if (meu !== faltasPedido) return;   // já trocou de aluno: esta resposta é do anterior
         if (!r || !r.ok) throw new Error((r && r.erro) || 'resposta vazia');
         var linhas = (r.linhas || []).filter(function (l) { return l.casa; });
         if (!linhas.length) {
@@ -510,6 +517,7 @@
                   '#1e8f4e');
       })
       .catch(function (e) {
+        if (meu !== faltasPedido) return;
         faltasMsg('não consegui buscar as faltas no card (' + e.message + '), preencha à mão.', '#c0392b');
       });
   }
